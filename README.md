@@ -1,5 +1,9 @@
 # 🚀 Web Bundle Studio & Previewer
 
+
+[🇮🇹 Leggi in Italiano](#-versione-italiana)
+
+[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC_BY--NC_4.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc/4.0/)
 ---
 
 ## 🇬🇧 ENGLISH VERSION
@@ -55,3 +59,64 @@ Project Root/
 ├── style.css    (Empty - Global CSS styles)
 ├── ui.js        (Empty - JS module)
 └── main.js      (Empty - JS module)
+
+---
+# 🚀 Web Bundle Studio & Previewer
+
+**Web Bundle Studio** è un'applicazione web integrata (IDE sandbox) progettata per scrivere, organizzare, unificare e provare in tempo reale pacchetti di file frontend (**HTML**, **CSS** e **JavaScript multipli**).
+
+Nata per testare l'insieme dei file come unico prodotto finale, offre una gestione modulare dei file `.js`, evidenziazione della sintassi, controllo dell'ordine di esecuzione dei moduli ed un'anteprima avanzata a schermo intero.
+
+---
+
+## 🌟 Caratteristiche Principali
+
+### 📄 Gestione File e Moduli
+- **Struttura Fissa & Flessibile:**
+  - `index.html` (punto di ingresso HTML)
+  - `style.css` (fogli di stile globali)
+  - File `.js` personalizzabili e rinominabili a piacere (di default: `ui.js` e `main.js`).
+- **Aggiunta Illimitata di Script:** Puoi aggiungere tutti i file `.js` di cui hai bisogno.
+- **Gestione Ordine di Esecuzione (JS Drag/Reorder):** Riordina facilmente la sequenza dei file JavaScript per gestire le dipendenze tra moduli prima del bundling.
+
+### ✍️ Editor di Codice
+- **Syntax Highlighting:** Evidenziazione della sintassi distinta per tipologia di file (HTML, CSS, JS) basata su Prism.js.
+- **Contatore di Righe Sincronizzato:** Numerazione dinamica delle righe integrata nell'editor.
+- **Strumenti Rapidi per ogni Editor:**
+  - 📋 **Copia:** Copia il contenuto del file attivo negli appunti in un click.
+  - 🗑️ **Svuota:** Resetta istantaneamente il contenuto del file.
+  - 💾 **Scarica:** Scarica il singolo file selezionato sul tuo computer.
+
+### 🖥️ Anteprima e Bundling
+- **Bundling Dinamico:** Unifica automaticamente HTML, CSS e tutti i file `.js` rispettando l'ordine stabilito.
+- **Anteprima Collassabile di Default:** L'anteprima parte nascosta all'avvio per garantirti il massimo spazio di scrittura del codice.
+- **Modalità Schermo Intero (Edge-to-Edge):** Espandi l'anteprima al 100% del viewport senza margini o distrazioni.
+- **Console Log Integrata:** Intercetta e mostra in tempo reale `console.log`, `console.warn` ed errori di runtime generati dal tuo bundle.
+
+---
+
+## 🛠️ Come Utilizzarlo
+
+1. **Scrivi il Codice:**
+   - Inserisci la struttura principale in `index.html`.
+   - Aggiungi gli stili in `style.css`.
+   - Crea i tuoi moduli JS (es. `ui.js`, `main.js`, o aggiungine di nuovi con il tasto **+ Nuovo JS**).
+2. **Ordina i File JS:**
+   - Assicurati che i file JavaScript con funzioni di utilità precedano i file di esecuzione principale usando i controlli di riordino.
+3. **Genera l'Anteprima:**
+   - Clicca su **Crea Anteprima** in alto a destra per aprire la finestra di rendering.
+4. **Testa a Schermo Intero:**
+   - Clicca sul pulsante **Schermo Intero** nell'intestazione dell'anteprima per un'esperienza d'uso full-page. Per uscire, premi `ESC` o clicca sul pulsante di ridimensionamento.
+
+---
+
+## 📁 Struttura Iniziale del Progetto
+
+All'avvio, l'applicazione si presenta con un ambiente pulito pronto all'uso:
+
+```text
+Project Root/
+├── index.html   (Vuoto - Entry point HTML)
+├── style.css    (Vuoto - Stili CSS)
+├── ui.js        (Vuoto - Modulo JS)
+└── main.js      (Vuoto - Modulo JS)
