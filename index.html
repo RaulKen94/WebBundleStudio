@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="it" class="h-full bg-slate-950 text-slate-100">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web Bundle Studio & Previewer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Prism.js Syntax Highlighting Theme -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-css.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['Fira Code', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#f0f6ff',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Editor styling */
+    .editor-wrapper {
+      position: relative;
+      display: flex;
+      height: 100%;
+      background-color: #090d16;
+      border-radius: 0 0 0.5rem 0.5rem;
+      overflow: hidden;
+    }
+
+    .code-area-container {
+      position: relative;
+      flex: 1;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .line-numbers {
+      font-family: 'Fira Code', monospace;
+      font-size: 0.875rem;
+      line-height: 1.5rem;
+      padding: 0.75rem 0.5rem;
+      text-align: right;
+      color: #475569;
+      background-color: #0b0f19;
+      border-right: 1px solid #1e293b;
+      user-select: none;
+      min-width: 3.25rem;
+      overflow: hidden;
+    }
+
+    .code-textarea, .code-highlight {
+      font-family: 'Fira Code', monospace;
+      font-size: 0.875rem;
+      line-height: 1.5rem;
+      padding: 0.75rem;
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      white-space: pre;
+      tab-size: 2;
+      box-sizing: border-box;
+      border: none;
+    }
+
+    .code-textarea {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 2;
+      color: transparent;
+      caret-color: #38bdf8;
+      background: transparent;
+      outline: none;
+      resize: none;
+      overflow: auto;
+    }
+
+    .code-highlight {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+      background: #090d16 !important;
+    }
+
+    .code-highlight code {
+      font-family: 'Fira Code', monospace !important;
+      font-size: 0.875rem !important;
+      line-height: 1.5rem !important;
+      background: transparent !important;
+      padding: 0 !important;
+    }
+
+    /* Device Frames */
+    .preview-desktop { width: 100%; height: 100%; }
+    .preview-tablet { width: 768px; height: 95%; max-width: 100%; }
+    .preview-mobile { width: 375px; height: 667px; max-width: 100%; }
+
+    /* Toast animation */
+    @keyframes slideIn {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-toast {
+      animation: slideIn 0.25s ease-out forwards;
+    }
+
+    /* Enhanced Fullscreen & Immersive Preview styling */
+    #previewPanel.is-fullscreen {
+      z-index: 9999 !important;
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      background-color: #020617 !important;
+    }
+
+    #previewPanel.is-fullscreen #previewContainer {
+      padding: 0 !important;
+    }
+
+    #previewPanel.is-fullscreen .preview-desktop {
+      border-radius: 0 !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+  </style>
+</head>
+<body class="h-full flex flex-col font-sans overflow-hidden select-none">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-slate-900 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between shrink-0">
+    <div class="flex items-center space-x-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-blue-500/20">
+        <i class="fa-solid font-bold fa-cubes text-white text-lg"></i>
+      </div>
+      <div>
+        <h1 class="font-bold text-slate-100 text-base leading-tight flex items-center gap-2">
+          Web Bundle Studio
+          <span class="text-xs font-normal px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">v1.0</span>
+        </h1>
+        <p class="text-xs text-slate-400">Unisci e prova in anteprima i file HTML, CSS e JS</p>
+      </div>
+    </div>
+
+    <!-- Center Control Options -->
+    <div class="hidden md:flex items-center space-x-3 bg-slate-950 p-1 rounded-lg border border-slate-800">
+      <span class="text-xs text-slate-400 px-2 font-medium">Preset:</span>
+      <select id="presetSelector" onchange="loadPreset(this.value)" class="bg-slate-900 text-xs text-slate-200 border border-slate-700 rounded px-2.5 py-1 outline-none hover:border-slate-600 focus:border-blue-500 transition">
+        <option value="empty">Progetto Vuoto (index, style, ui, main)</option>
+        <option value="particles">Particelle Interattive (Multi-Script JS)</option>
+        <option value="todo">Gestore Attività (Modular App)</option>
+      </select>
+    </div>
+
+    <!-- Primary Action Buttons -->
+    <div class="flex items-center space-x-2">
+      <button onclick="addNewJsFile()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg text-xs font-medium flex items-center gap-1.5 transition active:scale-95">
+        <i class="fa-solid fa-plus text-blue-400"></i>
+        <span>Aggiungi JS</span>
+      </button>
+
+      <button onclick="generatePreview()" class="px-4 py-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-blue-600/20 flex items-center gap-2 transition active:scale-95">
+        <i class="fa-solid fa-play text-xs"></i>
+        <span>Crea Anteprima</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+    
+    <!-- Left Workspace: Code Editors Panel -->
+    <section id="editorPanel" class="w-full h-full flex flex-col bg-slate-950 transition-all duration-300 relative z-10">
+      
+      <!-- File Navigation Bar -->
+      <div class="bg-slate-900 border-b border-slate-800 flex items-center justify-between px-2 pt-1.5 shrink-0">
+        <div class="flex items-center overflow-x-auto no-scrollbar scroll-smooth gap-1" id="tabsHeader">
+          <!-- Tabs injected by JS -->
+        </div>
+
+        <!-- Collapsed Preview Quick Button (Visible when preview is collapsed) -->
+        <button id="quickExpandBtn" onclick="togglePreview()" class="hidden mb-1 px-3 py-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-md text-xs font-semibold shadow-md flex items-center gap-1.5 transition active:scale-95 shrink-0">
+          <i class="fa-solid fa-expand text-xs"></i>
+          <span>Espandi Anteprima</span>
+        </button>
+      </div>
+
+      <!-- Active File Control Bar -->
+      <div class="bg-slate-900/60 border-b border-slate-800/80 px-3 py-1.5 flex items-center justify-between text-xs shrink-0">
+        <!-- File Info & Rename (Left) -->
+        <div class="flex items-center space-x-2 overflow-hidden" id="fileControlsLeft">
+          <!-- Content dynamically rendered -->
+        </div>
+
+        <!-- Editor Toolbar Actions (Right) -->
+        <div class="flex items-center space-x-2 shrink-0">
+          <!-- Line Counter Badge -->
+          <span class="bg-slate-800/80 border border-slate-700/60 text-slate-400 font-mono text-[11px] px-2 py-0.5 rounded" id="lineCounterBadge">
+            Righe: 1
+          </span>
+
+          <!-- Download Button -->
+          <button onclick="downloadCurrentFile()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded border border-slate-700/80 transition flex items-center gap-1.5 text-[11px]" title="Scarica questo file">
+            <i class="fa-solid fa-download text-emerald-400"></i>
+            <span>Scarica</span>
+          </button>
+
+          <!-- Copy Button -->
+          <button onclick="copyCurrentEditorContent()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded border border-slate-700/80 transition flex items-center gap-1.5 text-[11px]" title="Copia codice negli appunti">
+            <i class="fa-regular fa-copy text-blue-400"></i>
+            <span>Copia</span>
+          </button>
+
+          <!-- Clear Button -->
+          <button onclick="clearCurrentEditorContent()" class="px-2.5 py-1 bg-rose-950/40 hover:bg-rose-900/50 text-rose-300 border border-rose-800/50 rounded transition flex items-center gap-1.5 text-[11px]" title="Svuota il contenuto dell'editor">
+            <i class="fa-solid fa-trash-can text-rose-400"></i>
+            <span>Svuota</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Editor Container -->
+      <div class="flex-1 relative overflow-hidden">
+        <div class="editor-wrapper">
+          <div class="line-numbers" id="lineNumbers">1</div>
+          <div class="code-area-container">
+            <pre class="code-highlight" aria-hidden="true"><code id="highlightCode"></code></pre>
+            <textarea 
+              id="codeEditor" 
+              class="code-textarea" 
+              spellcheck="false" 
+              placeholder="Scrivi o incolla qui il codice..."
+              oninput="handleEditorInput()"
+              onscroll="syncScroll()"
+              onkeydown="handleTabKey(event)"
+            ></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom JS Reorder Bar (Visible only when JS tab active) -->
+      <div id="jsOrderBar" class="hidden bg-slate-900 border-t border-slate-800 px-3 py-1.5 flex items-center justify-between text-xs text-slate-400">
+        <span class="flex items-center gap-1 text-slate-400">
+          <i class="fa-solid fa-list-ol text-blue-400"></i>
+          Ordine esecuzione script JS:
+        </span>
+        <div class="flex items-center gap-1" id="jsReorderButtons">
+          <!-- Up/Down buttons dynamically rendered -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Workspace: Preview & Console Panel (Collapsible) -->
+    <section id="previewPanel" class="w-full md:w-0 h-0 md:h-full flex flex-col bg-slate-950 border-t md:border-t-0 md:border-l border-slate-800 transition-all duration-300 overflow-hidden relative">
+      
+      <!-- Preview Toolbar -->
+      <div class="bg-slate-900 border-b border-slate-800 px-3 py-1.5 flex items-center justify-between text-xs shrink-0 min-w-[320px]">
+        <div class="flex items-center space-x-2">
+          <!-- Collapse Button in Header -->
+          <button onclick="togglePreview()" class="p-1 px-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1 text-xs" title="Collassa anteprima">
+            <i id="collapseIcon" class="fa-solid fa-compress"></i>
+            <span class="text-[11px] hidden sm:inline">Chiudi</span>
+          </button>
+          
+          <span class="font-semibold text-slate-300 flex items-center gap-1.5 ml-1">
+            <i class="fa-solid fa-desktop text-indigo-400"></i>
+            Anteprima Prodotto
+          </span>
+          <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse" title="Pronto"></span>
+        </div>
+
+        <!-- Responsive Display Mode Controls -->
+        <div class="flex items-center space-x-1 bg-slate-950 p-0.5 rounded border border-slate-800">
+          <button onclick="setPreviewDevice('desktop')" id="btnDeviceDesktop" class="p-1 px-2 rounded text-blue-400 bg-slate-800 transition" title="Modalità Desktop">
+            <i class="fa-solid fa-laptop"></i>
+          </button>
+          <button onclick="setPreviewDevice('tablet')" id="btnDeviceTablet" class="p-1 px-2 rounded text-slate-400 hover:text-slate-200 transition" title="Modalità Tablet">
+            <i class="fa-solid fa-tablet-screen-button"></i>
+          </button>
+          <button onclick="setPreviewDevice('mobile')" id="btnDeviceMobile" class="p-1 px-2 rounded text-slate-400 hover:text-slate-200 transition" title="Modalità Mobile">
+            <i class="fa-solid fa-mobile-screen-button"></i>
+          </button>
+        </div>
+
+        <!-- Preview Extra Actions -->
+        <div class="flex items-center space-x-2">
+          <!-- Fullscreen Toggle Button -->
+          <button onclick="toggleFullscreenPreview()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded border border-slate-700 transition flex items-center gap-1 text-[11px]" title="Schermo intero">
+            <i id="fullscreenIcon" class="fa-solid fa-expand text-indigo-400"></i>
+            <span class="hidden sm:inline">Schermo Intero</span>
+          </button>
+
+          <label class="hidden sm:flex items-center gap-1.5 text-xs text-slate-400 cursor-pointer">
+            <input type="checkbox" id="autoSyncCheck" onchange="toggleAutoSync(this.checked)" class="rounded bg-slate-950 border-slate-700 text-blue-600 focus:ring-0 focus:ring-offset-0">
+            <span>Tempo reale</span>
+          </label>
+          <button onclick="clearConsoleLogs()" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded border border-slate-700 transition" title="Svuota Log Console">
+            <i class="fa-solid fa-terminal text-amber-400"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Preview Iframe Canvas -->
+      <div class="flex-1 bg-slate-900/40 relative overflow-hidden flex items-center justify-center p-2 min-w-[320px]" id="previewContainer">
+        <iframe 
+          id="previewFrame" 
+          class="preview-desktop bg-white rounded-lg shadow-2xl transition-all duration-300 border border-slate-800"
+          sandbox="allow-scripts allow-modals allow-forms allow-same-origin"
+          title="Anteprima Prodotto Fuso"
+        ></iframe>
+      </div>
+
+      <!-- Embedded Output Console -->
+      <div id="consoleSection" class="h-36 bg-slate-950 border-t border-slate-800 flex flex-col shrink-0 min-w-[320px] transition-all duration-300">
+        <div onclick="toggleConsole()" class="bg-slate-900/80 px-3 py-1.5 border-b border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400 cursor-pointer select-none hover:bg-slate-800/60 transition">
+          <span class="font-mono font-medium text-slate-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-terminal text-amber-400"></i>
+            Console Output & Diagnostica
+          </span>
+          <div class="flex items-center gap-2">
+            <span id="logCounter" class="text-slate-500">0 messaggi</span>
+            <i id="consoleChevron" class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-200"></i>
+          </div>
+        </div>
+        <div id="consoleLogsList" class="flex-1 p-2 font-mono text-xs overflow-y-auto space-y-1">
+          <div class="text-slate-500 italic text-[11px]">Nessun output registrato. Clicca "Crea Anteprima" per eseguire il bundle.</div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Notification Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    /* Global Application State */
+    const state = {
+      html: '',
+      css: '',
+      jsFiles: [], // Array of objects: { id, name, content }
+      activeTab: 'html', // 'html', 'css', or JS file ID
+      autoSync: false,
+      autoSyncTimer: null,
+      deviceMode: 'desktop',
+      isPreviewOpen: false
+    };
+
+    const PRESETS = {
+      empty: {
+        html: '',
+        css: '',
+        jsFiles: [
+          {
+            id: 'js-ui',
+            name: 'ui.js',
+            content: ''
+          },
+          {
+            id: 'js-main',
+            name: 'main.js',
+            content: ''
+          }
+        ]
+      },
+
+      particles: {
+        html: `<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>Particelle Interattive</title>
+</head>
+<body>
+  <div class="ui-panel">
+    <h1><i class="fa-solid fa-atom"></i> Particelle Multi-Script</h1>
+    <p>Questo esempio dimostra HTML, CSS e 2 file JavaScript interconnessi.</p>
+    <div class="controls">
+      <button id="btnSpawn">Genera Esplosione</button>
+      <button id="btnClear">Svuota Telaio</button>
+    </div>
+    <div id="stats">Particelle attive: 0</div>
+  </div>
+
+  <canvas id="canvas"></canvas>
+</body>
+</html>`,
+        css: `* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: #0d1117;
+  color: #f0f6fc;
+  font-family: system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+  height: 100vh;
+}
+
+#canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+
+.ui-panel {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  background: rgba(22, 27, 34, 0.85);
+  backdrop-filter: blur(8px);
+  padding: 16px 20px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  max-width: 320px;
+  z-index: 10;
+}
+
+.ui-panel h1 {
+  font-size: 1.1rem;
+  margin-bottom: 6px;
+  color: #58a6ff;
+}
+
+.ui-panel p {
+  font-size: 0.82rem;
+  color: #8b949e;
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+button {
+  background: #238636;
+  color: white;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+button:hover {
+  background: #2ea043;
+  transform: translateY(-1px);
+}
+
+#btnClear {
+  background: #da3633;
+}
+
+#btnClear:hover {
+  background: #f85149;
+}
+
+#stats {
+  font-size: 0.75rem;
+  font-family: monospace;
+  color: #7d8590;
+}`,
+        jsFiles: [
+          {
+            id: 'js-math-utils',
+            name: 'math-utils.js',
+            content: `/**
+ * MathUtils - File JS Helper #1
+ * Fornisce funzioni matematiche per la simulazione
+ */
+
+window.MathUtils = {
+  randomRange: function(min, max) {
+    return Math.random() * (max - min) + min;
+  },
+
+  getRandomColor: function() {
+    const colors = ['#58a6ff', '#bc8cff', '#3fb950', '#f0883e', '#ff7b72'];
+    return colors[Math.floor(Math.random() * colors.length)];
+  }
+};
+
+console.log("Modulo math-utils.js caricato con successo!");`
+          },
+          {
+            id: 'js-app-main',
+            name: 'app.js',
+            content: `/**
+ * App Main - File JS Principale #2
+ * Utilizza MathUtils definito nello script precedente
+ */
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const statsEl = document.getElementById('stats');
+
+let particles = [];
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+class Particle {
+  constructor(x, y) {
+    this.x = x || canvas.width / 2;
+    this.y = y || canvas.height / 2;
+    this.vx = MathUtils.randomRange(-3, 3);
+    this.vy = MathUtils.randomRange(-3, 3);
+    this.size = MathUtils.randomRange(3, 8);
+    this.color = MathUtils.getRandomColor();
+    this.alpha = 1;
+  }
+
+  update() {
+    this.x += this.vx;
+    this.y += this.vy;
+    this.alpha -= 0.008;
+  }
+
+  draw() {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, this.alpha);
+    ctx.fillStyle = this.color;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function spawnExplosion(x, y) {
+  for (let i = 0; i < 40; i++) {
+    particles.push(new Particle(x, y));
+  }
+  console.log("Esplosione generata con 40 particelle!");
+}
+
+document.getElementById('btnSpawn').addEventListener('click', () => {
+  spawnExplosion();
+});
+
+document.getElementById('btnClear').addEventListener('click', () => {
+  particles = [];
+  console.log("Particelle svuotate.");
+});
+
+canvas.addEventListener('click', (e) => {
+  spawnExplosion(e.clientX, e.clientY);
+});
+
+function animate() {
+  ctx.fillStyle = 'rgba(13, 17, 23, 0.2)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.update();
+    p.draw();
+    if (p.alpha <= 0) {
+      particles.splice(i, 1);
+    }
+  }
+
+  statsEl.innerText = "Particelle attive: " + particles.length;
+  requestAnimationFrame(animate);
+}
+
+animate();
+console.log("Applicazione avviata correttamente!");`
+          }
+        ]
+      },
+
+      todo: {
+        html: `<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>Lista Attività Modulare</title>
+</head>
+<body>
+  <div class="card">
+    <h2><i class="fa-solid fa-list-check"></i> Le Mie Attività</h2>
+    <div class="input-group">
+      <input type="text" id="taskInput" placeholder="Aggiungi una nuova attività...">
+      <button id="addBtn">Aggiungi</button>
+    </div>
+    <ul id="taskList"></ul>
+  </div>
+</body>
+</html>`,
+        css: `body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+  color: #fff;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.card {
+  background: rgba(30, 41, 59, 0.9);
+  padding: 28px;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5);
+  border: 1px solid rgba(255,255,255,0.1);
+}
+
+h2 {
+  margin-bottom: 20px;
+  font-size: 1.25rem;
+  color: #38bdf8;
+}
+
+.input-group {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+input {
+  flex: 1;
+  background: #0f172a;
+  border: 1px solid #334155;
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: white;
+  outline: none;
+}
+
+input:focus {
+  border-color: #38bdf8;
+}
+
+button {
+  background: #0284c7;
+  color: white;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #0369a1;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+li {
+  background: #0f172a;
+  padding: 12px 14px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 1px solid #1e293b;
+}
+
+.del-btn {
+  background: transparent;
+  color: #f43f5e;
+  padding: 4px 8px;
+  font-size: 0.8rem;
+}`,
+        jsFiles: [
+          {
+            id: 'js-storage',
+            name: 'storage.js',
+            content: `// Gestore Storage Locale
+window.TaskStorage = {
+  tasks: ['Studiare HTML e CSS', 'Creare script JS dinamici'],
+  getTasks: function() { return this.tasks; },
+  addTask: function(text) { this.tasks.push(text); },
+  removeTask: function(index) { this.tasks.splice(index, 1); }
+};
+console.log("Storage inizializzato.");`
+          },
+          {
+            id: 'js-ui',
+            name: 'ui-controller.js',
+            content: `// Controller Interfaccia
+const input = document.getElementById('taskInput');
+const addBtn = document.getElementById('addBtn');
+const list = document.getElementById('taskList');
+
+function render() {
+  list.innerHTML = '';
+  TaskStorage.getTasks().forEach((task, index) => {
+    const li = document.createElement('li');
+    li.innerHTML = \`<span>\${task}</span> <button class="del-btn" onclick="deleteTask(\${index})">Elimina</button>\`;
+    list.appendChild(li);
+  });
+}
+
+addBtn.addEventListener('click', () => {
+  if (input.value.trim()) {
+    TaskStorage.addTask(input.value.trim());
+    input.value = '';
+    render();
+    console.log("Nuova attività inserita!");
+  }
+});
+
+window.deleteTask = function(index) {
+  TaskStorage.removeTask(index);
+  render();
+  console.log("Attività rimossa.");
+};
+
+render();`
+          }
+        ]
+      },
+
+      blank: {
+        html: `<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>Nuovo Progetto</title>
+</head>
+<body>
+  <h1>Ciao Mondo!</h1>
+  <p>Inizia a scrivere il tuo codice HTML, CSS e JS.</p>
+</body>
+</html>`,
+        css: `body {
+  font-family: sans-serif;
+  padding: 2rem;
+  background-color: #f8fafc;
+  color: #0f172a;
+}`,
+        jsFiles: [
+          {
+            id: 'js-script-1',
+            name: 'main.js',
+            content: `console.log("Pagina vuota pronta!");`
+          }
+        ]
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadPreset('empty');
+      setupMessageListener();
+      // Initialize with collapsed state for maximum editor space
+      updatePreviewVisibility(false);
+    });
+
+    function togglePreview() {
+      state.isPreviewOpen = !state.isPreviewOpen;
+      updatePreviewVisibility(state.isPreviewOpen);
+      
+      // If opening preview, trigger preview generation
+      if (state.isPreviewOpen) {
+        generatePreview(false);
+      }
+    }
+
+    function updatePreviewVisibility(isOpen) {
+      const editorPanel = document.getElementById('editorPanel');
+      const previewPanel = document.getElementById('previewPanel');
+      const quickExpandBtn = document.getElementById('quickExpandBtn');
+
+      if (isOpen) {
+        // Expanded State (50% / 50%)
+        editorPanel.className = "w-full md:w-1/2 h-1/2 md:h-full flex flex-col bg-slate-950 transition-all duration-300 relative z-10 border-b md:border-b-0 md:border-r border-slate-800";
+        previewPanel.className = "w-full md:w-1/2 h-1/2 md:h-full flex flex-col bg-slate-950 border-t md:border-t-0 border-slate-800 transition-all duration-300 overflow-hidden relative";
+        quickExpandBtn.classList.add('hidden');
+      } else {
+        // Collapsed State (100% editor space)
+        editorPanel.className = "w-full h-full flex flex-col bg-slate-950 transition-all duration-300 relative z-10";
+        previewPanel.className = "w-0 h-0 flex flex-col bg-slate-950 border-none transition-all duration-300 overflow-hidden relative opacity-0 pointer-events-none";
+        quickExpandBtn.classList.remove('hidden');
+      }
+    }
+
+    function loadPreset(key) {
+      const p = PRESETS[key] || PRESETS.empty;
+      state.html = p.html;
+      state.css = p.css;
+      state.jsFiles = JSON.parse(JSON.stringify(p.jsFiles));
+      state.activeTab = 'html';
+      
+      renderTabs();
+      updateEditorContent();
+      showToast('Progetto caricato!', 'info');
+    }
+
+    function renderTabs() {
+      const container = document.getElementById('tabsHeader');
+      let html = '';
+
+      // HTML Tab
+      const isHtmlActive = state.activeTab === 'html';
+      html += `
+        <button onclick="switchTab('html')" class="px-3 py-1.5 rounded-t-lg text-xs font-medium flex items-center gap-2 border-t border-x transition shrink-0 ${
+          isHtmlActive 
+            ? 'bg-slate-950 text-orange-400 border-slate-800' 
+            : 'bg-slate-900/50 text-slate-400 border-transparent hover:text-slate-200'
+        }">
+          <i class="fa-brands fa-html5 text-orange-500"></i>
+          <span>index.html</span>
+        </button>
+      `;
+
+      // CSS Tab
+      const isCssActive = state.activeTab === 'css';
+      html += `
+        <button onclick="switchTab('css')" class="px-3 py-1.5 rounded-t-lg text-xs font-medium flex items-center gap-2 border-t border-x transition shrink-0 ${
+          isCssActive 
+            ? 'bg-slate-950 text-blue-400 border-slate-800' 
+            : 'bg-slate-900/50 text-slate-400 border-transparent hover:text-slate-200'
+        }">
+          <i class="fa-brands fa-css3-alt text-blue-500"></i>
+          <span>style.css</span>
+        </button>
+      `;
+
+      // JS Tabs
+      state.jsFiles.forEach((jsFile, idx) => {
+        const isActive = state.activeTab === jsFile.id;
+        html += `
+          <div class="flex items-center rounded-t-lg border-t border-x transition shrink-0 ${
+            isActive 
+              ? 'bg-slate-950 border-slate-800 text-yellow-400' 
+              : 'bg-slate-900/50 border-transparent text-slate-400 hover:text-slate-200'
+          }">
+            <button onclick="switchTab('${jsFile.id}')" class="px-3 py-1.5 text-xs font-medium flex items-center gap-2">
+              <i class="fa-brands fa-js text-yellow-400"></i>
+              <span>${escapeHtml(jsFile.name)}</span>
+            </button>
+            <button onclick="deleteJsFile('${jsFile.id}')" class="pr-2 text-slate-500 hover:text-rose-400 text-xs transition" title="Elimina file JS">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        `;
+      });
+
+      // Add JS Button inside tab bar
+      html += `
+        <button onclick="addNewJsFile()" class="px-2 py-1.5 text-slate-500 hover:text-blue-400 text-xs font-medium flex items-center gap-1 transition" title="Aggiungi nuovo file JS">
+          <i class="fa-solid fa-plus"></i>
+        </button>
+      `;
+
+      container.innerHTML = html;
+      renderFileControlsLeft();
+      renderJsOrderBar();
+    }
+
+    function switchTab(tabId) {
+      saveCurrentEditorContent();
+      state.activeTab = tabId;
+      renderTabs();
+      updateEditorContent();
+    }
+
+    function renderFileControlsLeft() {
+      const container = document.getElementById('fileControlsLeft');
+      
+      if (state.activeTab === 'html') {
+        container.innerHTML = `
+          <span class="px-2 py-0.5 rounded bg-orange-950/60 border border-orange-800/50 text-orange-400 font-mono text-[11px] font-semibold flex items-center gap-1">
+            <i class="fa-brands fa-html5"></i> index.html
+          </span>
+          <span class="text-slate-500 text-[11px]">(File HTML Principale)</span>
+        `;
+      } else if (state.activeTab === 'css') {
+        container.innerHTML = `
+          <span class="px-2 py-0.5 rounded bg-blue-950/60 border border-blue-800/50 text-blue-400 font-mono text-[11px] font-semibold flex items-center gap-1">
+            <i class="fa-brands fa-css3-alt"></i> style.css
+          </span>
+          <span class="text-slate-500 text-[11px]">(Stili globali del Prodotto)</span>
+        `;
+      } else {
+        const currentJs = state.jsFiles.find(f => f.id === state.activeTab);
+        if (currentJs) {
+          container.innerHTML = `
+            <span class="px-2 py-0.5 rounded bg-yellow-950/60 border border-yellow-800/50 text-yellow-400 font-mono text-[11px] font-semibold flex items-center gap-1">
+              <i class="fa-brands fa-js"></i> Nome file JS:
+            </span>
+            <input 
+              type="text" 
+              value="${escapeHtml(currentJs.name)}" 
+              onblur="renameJsFile('${currentJs.id}', this.value)"
+              onkeydown="if(event.key==='Enter') this.blur()"
+              class="bg-slate-950 text-slate-200 border border-slate-700 rounded px-2 py-0.5 text-xs font-mono outline-none focus:border-yellow-500 w-36"
+            />
+          `;
+        }
+      }
+    }
+
+    function renderJsOrderBar() {
+      const bar = document.getElementById('jsOrderBar');
+      const btnContainer = document.getElementById('jsReorderButtons');
+
+      if (state.activeTab.startsWith('js-')) {
+        bar.classList.remove('hidden');
+        const index = state.jsFiles.findIndex(f => f.id === state.activeTab);
+
+        btnContainer.innerHTML = `
+          <span class="text-slate-500 text-[11px] mr-1">Posizione: ${index + 1} di ${state.jsFiles.length}</span>
+          <button onclick="moveJsFile('${state.activeTab}', -1)" ${index === 0 ? 'disabled class="opacity-40 cursor-not-allowed text-slate-600 px-1.5 py-0.5"' : 'class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded border border-slate-700 text-xs"'} title="Sposta su nella sequenza">
+            <i class="fa-solid fa-arrow-up"></i>
+          </button>
+          <button onclick="moveJsFile('${state.activeTab}', 1)" ${index === state.jsFiles.length - 1 ? 'disabled class="opacity-40 cursor-not-allowed text-slate-600 px-1.5 py-0.5"' : 'class="px-1.5 py-0.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded border border-slate-700 text-xs"'} title="Sposta giù nella sequenza">
+            <i class="fa-solid fa-arrow-down"></i>
+          </button>
+        `;
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function addNewJsFile() {
+      const count = state.jsFiles.length + 1;
+      const newId = 'js-' + Date.now();
+      const newName = `script${count}.js`;
+
+      state.jsFiles.push({
+        id: newId,
+        name: newName,
+        content: `// ${newName}\nconsole.log("${newName} caricato!");\n`
+      });
+
+      switchTab(newId);
+      showToast(`Creato il file ${newName}`, 'success');
+    }
+
+    function renameJsFile(id, newName) {
+      let cleaned = newName.trim();
+      if (!cleaned) cleaned = 'script.js';
+      if (!cleaned.endsWith('.js')) cleaned += '.js';
+
+      const file = state.jsFiles.find(f => f.id === id);
+      if (file) {
+        file.name = cleaned;
+        renderTabs();
+        showToast(`Rinominato in ${cleaned}`, 'info');
+      }
+    }
+
+    function deleteJsFile(id) {
+      const file = state.jsFiles.find(f => f.id === id);
+      const name = file ? file.name : 'file';
+
+      state.jsFiles = state.jsFiles.filter(f => f.id !== id);
+      
+      if (state.activeTab === id) {
+        state.activeTab = 'html';
+      }
+
+      renderTabs();
+      updateEditorContent();
+      if (state.autoSync) generatePreview();
+      showToast(`File ${name} eliminato`, 'warning');
+    }
+
+    function moveJsFile(id, direction) {
+      const index = state.jsFiles.findIndex(f => f.id === id);
+      if (index < 0) return;
+
+      const newIndex = index + direction;
+      if (newIndex < 0 || newIndex >= state.jsFiles.length) return;
+
+      const temp = state.jsFiles[index];
+      state.jsFiles[index] = state.jsFiles[newIndex];
+      state.jsFiles[newIndex] = temp;
+
+      renderTabs();
+      if (state.autoSync) generatePreview();
+      showToast('Ordine degli script aggiornato', 'info');
+    }
+
+    function getCurrentContent() {
+      if (state.activeTab === 'html') return state.html;
+      if (state.activeTab === 'css') return state.css;
+      const jsFile = state.jsFiles.find(f => f.id === state.activeTab);
+      return jsFile ? jsFile.content : '';
+    }
+
+    function setCurrentContent(text) {
+      if (state.activeTab === 'html') {
+        state.html = text;
+      } else if (state.activeTab === 'css') {
+        state.css = text;
+      } else {
+        const jsFile = state.jsFiles.find(f => f.id === state.activeTab);
+        if (jsFile) jsFile.content = text;
+      }
+    }
+
+    function saveCurrentEditorContent() {
+      const textarea = document.getElementById('codeEditor');
+      setCurrentContent(textarea.value);
+    }
+
+    function getActiveLanguage() {
+      if (state.activeTab === 'html') return 'markup';
+      if (state.activeTab === 'css') return 'css';
+      return 'javascript';
+    }
+
+    function updateSyntaxHighlighting() {
+      const textarea = document.getElementById('codeEditor');
+      const highlightCode = document.getElementById('highlightCode');
+      const lang = getActiveLanguage();
+
+      const rawCode = textarea.value;
+      
+      if (window.Prism && Prism.languages[lang]) {
+        highlightCode.innerHTML = Prism.highlight(rawCode, Prism.languages[lang], lang) + '\n';
+      } else {
+        highlightCode.textContent = rawCode;
+      }
+    }
+
+    function updateEditorContent() {
+      const textarea = document.getElementById('codeEditor');
+      textarea.value = getCurrentContent();
+      updateLineNumbers();
+      updateSyntaxHighlighting();
+    }
+
+    function handleEditorInput() {
+      saveCurrentEditorContent();
+      updateLineNumbers();
+      updateSyntaxHighlighting();
+
+      if (state.autoSync) {
+        clearTimeout(state.autoSyncTimer);
+        state.autoSyncTimer = setTimeout(() => {
+          generatePreview();
+        }, 400);
+      }
+    }
+
+    function updateLineNumbers() {
+      const textarea = document.getElementById('codeEditor');
+      const lineNumbersDiv = document.getElementById('lineNumbers');
+      const badge = document.getElementById('lineCounterBadge');
+
+      const lines = textarea.value.split('\n');
+      const count = lines.length;
+
+      let numbersHtml = '';
+      for (let i = 1; i <= count; i++) {
+        numbersHtml += i + '<br>';
+      }
+
+      lineNumbersDiv.innerHTML = numbersHtml;
+      badge.innerText = `Righe: ${count}`;
+      syncScroll();
+    }
+
+    function syncScroll() {
+      const textarea = document.getElementById('codeEditor');
+      const lineNumbersDiv = document.getElementById('lineNumbers');
+      const highlightPre = document.querySelector('.code-highlight');
+
+      lineNumbersDiv.scrollTop = textarea.scrollTop;
+      if (highlightPre) {
+        highlightPre.scrollTop = textarea.scrollTop;
+        highlightPre.scrollLeft = textarea.scrollLeft;
+      }
+    }
+
+    function handleTabKey(e) {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const textarea = document.getElementById('codeEditor');
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+
+        textarea.value = textarea.value.substring(0, start) + '  ' + textarea.value.substring(end);
+        textarea.selectionStart = textarea.selectionEnd = start + 2;
+
+        handleEditorInput();
+      }
+    }
+
+    function copyCurrentEditorContent() {
+      const text = getCurrentContent();
+      if (!text) {
+        showToast('L\'editor è vuoto!', 'warning');
+        return;
+      }
+
+      // Fallback copy mechanism for iframe safety
+      const dummy = document.createElement('textarea');
+      dummy.value = text;
+      document.body.appendChild(dummy);
+      dummy.select();
+      try {
+        document.execCommand('copy');
+        showToast('Codice copiato negli appunti!', 'success');
+      } catch (err) {
+        showToast('Errore durante la copia', 'warning');
+      }
+      document.body.removeChild(dummy);
+    }
+
+    function clearCurrentEditorContent() {
+      if (!getCurrentContent()) return;
+      
+      setCurrentContent('');
+      updateEditorContent();
+      if (state.autoSync && state.isPreviewOpen) generatePreview(false);
+      showToast('Editor svuotato!', 'info');
+    }
+
+    let isConsoleCollapsed = false;
+
+    function toggleConsole() {
+      const consoleSection = document.getElementById('consoleSection');
+      const chevron = document.getElementById('consoleChevron');
+
+      isConsoleCollapsed = !isConsoleCollapsed;
+
+      if (isConsoleCollapsed) {
+        consoleSection.classList.remove('h-36');
+        consoleSection.classList.add('h-8');
+        if (chevron) chevron.style.transform = 'rotate(180deg)';
+      } else {
+        consoleSection.classList.remove('h-8');
+        consoleSection.classList.add('h-36');
+        if (chevron) chevron.style.transform = 'rotate(0deg)';
+      }
+    }
+
+    function downloadCurrentFile() {
+      let fileName = 'index.html';
+      const content = getCurrentContent();
+
+      if (state.activeTab === 'html') {
+        fileName = 'index.html';
+      } else if (state.activeTab === 'css') {
+        fileName = 'style.css';
+      } else {
+        const jsFile = state.jsFiles.find(f => f.id === state.activeTab);
+        if (jsFile) {
+          fileName = jsFile.name || 'script.js';
+          if (!fileName.endsWith('.js')) fileName += '.js';
+        }
+      }
+
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast(`File ${fileName} scaricato!`, 'success');
+    }
+
+    function toggleFullscreenPreview() {
+      const panel = document.getElementById('previewPanel');
+
+      // Check if fallback pseudo-fullscreen is active
+      if (panel.classList.contains('pseudo-fullscreen') || panel.classList.contains('is-fullscreen')) {
+        exitPseudoFullscreen();
+        return;
+      }
+
+      if (!document.fullscreenElement) {
+        try {
+          const p = panel.requestFullscreen 
+            ? panel.requestFullscreen() 
+            : (panel.webkitRequestFullscreen ? panel.webkitRequestFullscreen() : null);
+            
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => {
+              // Native fullscreen blocked by iframe permissions policy -> fallback
+              enterPseudoFullscreen();
+            });
+          }
+        } catch (err) {
+          // Fallback if sync error thrown
+          enterPseudoFullscreen();
+        }
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      }
+    }
+
+    function enterPseudoFullscreen() {
+      const panel = document.getElementById('previewPanel');
+      const icon = document.getElementById('fullscreenIcon');
+      panel.classList.add('pseudo-fullscreen', 'is-fullscreen');
+      document.body.style.overflow = 'hidden';
+
+      // Auto-collapse console in fullscreen mode to maximize preview real estate
+      if (!isConsoleCollapsed) {
+        toggleConsole();
+      }
+
+      if (icon) {
+        icon.className = 'fa-solid fa-compress text-indigo-400';
+      }
+      showToast('Schermo intero (Area estesa al 100%)', 'info');
+    }
+
+    function exitPseudoFullscreen() {
+      const panel = document.getElementById('previewPanel');
+      const icon = document.getElementById('fullscreenIcon');
+      panel.classList.remove('pseudo-fullscreen', 'is-fullscreen');
+      document.body.style.overflow = '';
+
+      if (icon) {
+        icon.className = 'fa-solid fa-expand text-indigo-400';
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const panel = document.getElementById('previewPanel');
+        if (panel && (panel.classList.contains('pseudo-fullscreen') || panel.classList.contains('is-fullscreen'))) {
+          exitPseudoFullscreen();
+        }
+      }
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      const panel = document.getElementById('previewPanel');
+      const icon = document.getElementById('fullscreenIcon');
+      if (document.fullscreenElement) {
+        panel.classList.add('is-fullscreen');
+        if (!isConsoleCollapsed) toggleConsole();
+        if (icon) icon.className = 'fa-solid fa-compress text-indigo-400';
+      } else {
+        panel.classList.remove('is-fullscreen');
+        if (icon) icon.className = 'fa-solid fa-expand text-indigo-400';
+      }
+    });
+
+    function generatePreview(userInitiated = true) {
+      saveCurrentEditorContent();
+      clearConsoleLogs();
+
+      // Automatically open preview panel if user clicked "Crea Anteprima"
+      if (userInitiated && !state.isPreviewOpen) {
+        state.isPreviewOpen = true;
+        updatePreviewVisibility(true);
+      }
+
+      const iframe = document.getElementById('previewFrame');
+
+      // Console capture proxy script injected inside iframe <head>
+      const consoleProxyScript = `
+        <script>
+          (function() {
+            function serialize(arg) {
+              if (typeof arg === 'object') {
+                try { return JSON.stringify(arg); } catch(e) { return String(arg); }
+              }
+              return String(arg);
+            }
+            function sendLog(level, args) {
+              try {
+                const message = Array.from(args).map(serialize).join(' ');
+                window.parent.postMessage({ type: 'BUNDLE_LOG', level: level, text: message }, '*');
+              } catch(e) {}
+            }
+            const _log = console.log, _warn = console.warn, _error = console.error, _info = console.info;
+            console.log = function(...a) { sendLog('log', a); _log.apply(console, a); };
+            console.warn = function(...a) { sendLog('warn', a); _warn.apply(console, a); };
+            console.error = function(...a) { sendLog('error', a); _error.apply(console, a); };
+            console.info = function(...a) { sendLog('info', a); _info.apply(console, a); };
+
+            window.addEventListener('error', function(e) {
+              sendLog('error', [e.message + ' (riga ' + e.lineno + ')']);
+            });
+          })();
+        <\/script>
+      `;
+
+      // Build CSS block
+      const styleBlock = `<style>\n${state.css}\n</style>`;
+
+      // Build JS blocks in defined execution sequence
+      let jsBlocks = '';
+      state.jsFiles.forEach(jsFile => {
+        jsBlocks += `\n<!-- JS: ${escapeHtml(jsFile.name)} -->\n<script>\ntry {\n${jsFile.content}\n} catch(err) { console.error("[$${jsFile.name}] " + err.message); }\n<\/script>\n`;
+      });
+
+      // Parse and merge HTML
+      let fullHtml = state.html;
+
+      // Inject proxy script & CSS in head
+      if (fullHtml.includes('</head>')) {
+        fullHtml = fullHtml.replace('</head>', `${consoleProxyScript}\n${styleBlock}\n</head>`);
+      } else if (fullHtml.includes('<html>')) {
+        fullHtml = fullHtml.replace('<html>', `<html><head>${consoleProxyScript}\n${styleBlock}</head>`);
+      } else {
+        fullHtml = `<head>${consoleProxyScript}\n${styleBlock}</head>\n${fullHtml}`;
+      }
+
+      // Inject JS scripts before </body> or at bottom
+      if (fullHtml.includes('</body>')) {
+        fullHtml = fullHtml.replace('</body>', `${jsBlocks}\n</body>`);
+      } else {
+        fullHtml += `\n${jsBlocks}`;
+      }
+
+      // Assign srcdoc to iframe
+      iframe.srcdoc = fullHtml;
+      if (userInitiated) {
+        showToast('Anteprima aggiornata!', 'success');
+      }
+    }
+
+    let logCount = 0;
+
+    function setupMessageListener() {
+      window.addEventListener('message', (event) => {
+        if (event.data && event.data.type === 'BUNDLE_LOG') {
+          appendConsoleLog(event.data.level, event.data.text);
+        }
+      });
+    }
+
+    function appendConsoleLog(level, text) {
+      const container = document.getElementById('consoleLogsList');
+      if (logCount === 0) {
+        container.innerHTML = '';
+      }
+
+      logCount++;
+      document.getElementById('logCounter').innerText = `${logCount} messaggi`;
+
+      const div = document.createElement('div');
+      div.className = 'flex items-start gap-2 border-b border-slate-900/50 pb-1 text-[11px]';
+
+      let icon = '<i class="fa-solid fa-circle-info text-blue-400 mt-0.5"></i>';
+      let textColor = 'text-slate-300';
+
+      if (level === 'warn') {
+        icon = '<i class="fa-solid fa-triangle-exclamation text-amber-400 mt-0.5"></i>';
+        textColor = 'text-amber-300';
+      } else if (level === 'error') {
+        icon = '<i class="fa-solid fa-circle-xmark text-rose-400 mt-0.5"></i>';
+        textColor = 'text-rose-300';
+      }
+
+      div.innerHTML = `
+        <span class="shrink-0">${icon}</span>
+        <span class="${textColor} font-mono break-all">${escapeHtml(text)}</span>
+      `;
+
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function clearConsoleLogs() {
+      logCount = 0;
+      document.getElementById('logCounter').innerText = '0 messaggi';
+      document.getElementById('consoleLogsList').innerHTML = `
+        <div class="text-slate-500 italic text-[11px]">Console svuotata.</div>
+      `;
+    }
+
+    function setPreviewDevice(mode) {
+      state.deviceMode = mode;
+      const iframe = document.getElementById('previewFrame');
+
+      iframe.className = 'bg-white rounded-lg shadow-2xl transition-all duration-300 border border-slate-800 ';
+
+      document.getElementById('btnDeviceDesktop').className = 'p-1 px-2 rounded text-slate-400 hover:text-slate-200 transition';
+      document.getElementById('btnDeviceTablet').className = 'p-1 px-2 rounded text-slate-400 hover:text-slate-200 transition';
+      document.getElementById('btnDeviceMobile').className = 'p-1 px-2 rounded text-slate-400 hover:text-slate-200 transition';
+
+      if (mode === 'desktop') {
+        iframe.classList.add('preview-desktop');
+        document.getElementById('btnDeviceDesktop').className = 'p-1 px-2 rounded text-blue-400 bg-slate-800 transition';
+      } else if (mode === 'tablet') {
+        iframe.classList.add('preview-tablet');
+        document.getElementById('btnDeviceTablet').className = 'p-1 px-2 rounded text-blue-400 bg-slate-800 transition';
+      } else if (mode === 'mobile') {
+        iframe.classList.add('preview-mobile');
+        document.getElementById('btnDeviceMobile').className = 'p-1 px-2 rounded text-blue-400 bg-slate-800 transition';
+      }
+    }
+
+    function toggleAutoSync(enabled) {
+      state.autoSync = enabled;
+      if (enabled) {
+        generatePreview();
+        showToast('Sincronizzazione automatica attiva', 'info');
+      } else {
+        showToast('Sincronizzazione disattivata', 'info');
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+
+      let bg = 'bg-slate-900 border-slate-700 text-slate-200';
+      let icon = '<i class="fa-solid fa-circle-info text-blue-400"></i>';
+
+      if (type === 'success') {
+        bg = 'bg-slate-900 border-emerald-800/80 text-emerald-200';
+        icon = '<i class="fa-solid fa-circle-check text-emerald-400"></i>';
+      } else if (type === 'warning') {
+        bg = 'bg-slate-900 border-amber-800/80 text-amber-200';
+        icon = '<i class="fa-solid fa-triangle-exclamation text-amber-400"></i>';
+      }
+
+      toast.className = `px-3.5 py-2 rounded-lg border text-xs shadow-xl flex items-center gap-2 animate-toast ${bg}`;
+      toast.innerHTML = `${icon} <span>${escapeHtml(message)}</span>`;
+
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 2500);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
