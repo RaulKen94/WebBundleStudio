@@ -61,7 +61,7 @@ Project Root/
 └── main.js      (Empty - JS module)
 
 ---
-# 🚀 Web Bundle Studio & Previewer
+## 🇮🇹 Versione Italiana
 
 **Web Bundle Studio** è un'applicazione web integrata (IDE sandbox) progettata per scrivere, organizzare, unificare e provare in tempo reale pacchetti di file frontend (**HTML**, **CSS** e **JavaScript multipli**).
 
