@@ -53,7 +53,6 @@ Built specifically to test your bundled files as a single unified product, it fe
 
 Upon launching, the workspace initializes with a clean slate:
 
-```text
 Project Root/
 ├── index.html   (Empty - HTML entry point)
 ├── style.css    (Empty - Global CSS styles)
@@ -114,7 +113,6 @@ Nata per testare l'insieme dei file come unico prodotto finale, offre una gestio
 
 All'avvio, l'applicazione si presenta con un ambiente pulito pronto all'uso:
 
-```text
 Project Root/
 ├── index.html   (Vuoto - Entry point HTML)
 ├── style.css    (Vuoto - Stili CSS)
