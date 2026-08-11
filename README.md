@@ -3,10 +3,11 @@
 
 [🇮🇹 Leggi in Italiano](#-versione-italiana)
 
-[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC_BY--NC_4.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc/4.0/)
 ---
 
 ## 🇬🇧 ENGLISH VERSION
+
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
 **Web Bundle Studio** is an integrated web-based sandbox IDE designed for writing, organizing, bundling, and testing frontend multi-file projects (**HTML**, **CSS**, and **multiple JavaScript files**) in real time.
 
@@ -61,6 +62,8 @@ Project Root/
 
 ---
 ## 🇮🇹 Versione Italiana
+
+[![Licenza](https://img.shields.io/badge/Licenza-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
 **Web Bundle Studio** è un'applicazione web integrata (IDE sandbox) progettata per scrivere, organizzare, unificare e provare in tempo reale pacchetti di file frontend (**HTML**, **CSS** e **JavaScript multipli**).
 
